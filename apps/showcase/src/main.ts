@@ -3,7 +3,7 @@ import {
   createEmotionalAI,
   createInMemoryStorage,
   createOpenAICompatibleAdapter
-} from "../../../packages/emotional-ai/src/index.js";
+} from "emotional-ai";
 
 function requireEnv(name: string): string {
   const value = process.env[name];

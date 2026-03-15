@@ -1,0 +1,32 @@
+{
+  "name": "@emotional-ai/storage-postgres",
+  "version": "0.1.0",
+  "description": "Postgres storage adapter for emotional-ai",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "sql"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "tsc --noEmit -p tsconfig.json",
+    "test": "node --test --import tsx test/*.test.ts"
+  },
+  "dependencies": {
+    "emotional-ai": "*",
+    "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.15.5"
+  },
+  "keywords": [
+    "postgres",
+    "llm",
+    "emotion",
+    "ai",
+    "typescript"
+  ],
+  "license": "MIT"
+}

@@ -13,3 +13,6 @@ Required environment variables:
 
 - `OPENAI_API_KEY` for the OpenAI-compatible path
 - `ANTHROPIC_API_KEY` for the Claude path
+
+The current showcase uses in-memory storage to keep setup simple.
+A future version can switch to `@emotional-ai/storage-postgres` without changing the core library API.

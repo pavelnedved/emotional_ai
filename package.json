@@ -7,9 +7,9 @@
     "apps/*"
   ],
   "scripts": {
-    "build": "npm run build -w emotional-ai && npm run build -w showcase",
-    "check": "npm run check -w emotional-ai && npm run check -w showcase",
-    "test": "npm run test -w emotional-ai"
+    "build": "npm run build -w emotional-ai && npm run build -w @emotional-ai/storage-postgres && npm run build -w showcase",
+    "check": "npm run check -w emotional-ai && npm run check -w @emotional-ai/storage-postgres && npm run check -w showcase",
+    "test": "npm run test -w emotional-ai && npm run test -w @emotional-ai/storage-postgres"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

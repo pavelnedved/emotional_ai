@@ -11,7 +11,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "check": "tsc --noEmit -p tsconfig.json",
-    "test": "node --test --import tsx"
+    "test": "node --test --import tsx test/*.test.ts"
   },
   "keywords": [
     "llm",

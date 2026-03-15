@@ -6,6 +6,8 @@ This repository contains the emotional AI core library plus supporting workspace
 
 - `packages/emotional-ai`
   The core TypeScript library.
+- `packages/storage-postgres`
+  Official Postgres storage adapter package.
 - `apps/showcase`
   A small consumer app that uses the library as a separate package.
 - `PHILOSOPHY.md`
@@ -34,4 +36,4 @@ The monorepo is structured so the core library stays clean and reusable while se
 - showcase applications
 - future evaluation tooling
 
-The next likely package after the core library is `@emotional-ai/storage-postgres`.
+The first official storage package is `@emotional-ai/storage-postgres`.
