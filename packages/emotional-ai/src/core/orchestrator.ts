@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
 
 import { generateFinalResponse } from "../generation/finalResponse.js";
+import { appraiseInteraction } from "../interpreters/interactionAppraisal.js";
 import { interpretEmotion } from "../interpreters/emotionInterpreter.js";
 import { planResponse } from "../interpreters/responsePlanner.js";
+import { perceiveUserEmotion } from "../interpreters/userEmotionPerception.js";
 import { applyDecay } from "../state/decay.js";
 import { createInitialState } from "../state/schema.js";
 import { applyInterpretation } from "../state/transitions.js";
@@ -17,11 +19,25 @@ export async function runChat(
   const decayedState = applyDecay(previousState, now);
   const events = await options.storage.getRelevantEvents(input.userId, 5);
 
-  const interpretation = await interpretEmotion({
+  const perception = await perceiveUserEmotion({
     model: options.model,
     state: decayedState,
     messages: input.messages,
     events
+  });
+
+  const appraisal = await appraiseInteraction({
+    model: options.model,
+    state: decayedState,
+    messages: input.messages,
+    events,
+    perception
+  });
+
+  const interpretation = await interpretEmotion({
+    state: decayedState,
+    perception,
+    appraisal
   });
 
   const nextState = applyInterpretation(decayedState, interpretation, now);
@@ -57,6 +73,8 @@ export async function runChat(
     state: nextState,
     messages: input.messages,
     events: updatedEvents,
+    perception,
+    appraisal,
     mode: input.mode ?? "active"
   });
 
@@ -78,6 +96,8 @@ export async function runChat(
     result.debug = {
       previousState,
       decayedState,
+      perception,
+      appraisal,
       interpretation,
       nextState,
       events: updatedEvents,

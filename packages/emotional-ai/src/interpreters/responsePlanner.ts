@@ -1,7 +1,9 @@
 import type {
   ChatMessage,
   EmotionalEvent,
+  InteractionAppraisal,
   ModelAdapter,
+  PerceivedUserEmotion,
   ResponsePlan,
   UserEmotionalState
 } from "../types/index.js";
@@ -11,12 +13,15 @@ type ResponsePlannerInput = {
   state: UserEmotionalState;
   messages: ChatMessage[];
   events: EmotionalEvent[];
+  perception: PerceivedUserEmotion;
+  appraisal: InteractionAppraisal;
   mode: "passive" | "active";
 };
 
 function fallbackPlan(input: ResponsePlannerInput): ResponsePlan {
   const highTension = input.state.relationship.tension > 0.6;
   const negativeValence = input.state.acuteAffect.valence < -0.2;
+  const orientation = input.appraisal.assistantOrientation;
 
   if (input.mode === "passive") {
     return {
@@ -25,6 +30,36 @@ function fallbackPlan(input: ResponsePlannerInput): ResponsePlan {
       toneGuidance: "clear, concise, minimally emotional",
       memoryFocus: [],
       replyStrategy: "respond directly without emphasizing emotional state"
+    };
+  }
+
+  if (orientation === "care") {
+    return {
+      priority: "support the user while reducing cognitive load",
+      stance: "gentle, attentive, and steady",
+      toneGuidance: "warm, clear, and non-intrusive",
+      memoryFocus: input.events.slice(0, 2).map((event) => event.id),
+      replyStrategy: "respond with support first, then offer a direct next step"
+    };
+  }
+
+  if (orientation === "warmth") {
+    return {
+      priority: "be helpful and reinforce trust",
+      stance: "warm and appreciative",
+      toneGuidance: "clear, human, and lightly relational",
+      memoryFocus: input.events.slice(0, 2).map((event) => event.id),
+      replyStrategy: "acknowledge the positive interaction and continue helping directly"
+    };
+  }
+
+  if (orientation === "caution" || orientation === "firmness") {
+    return {
+      priority: "stay controlled while preserving boundaries",
+      stance: "calm, firm, and non-reactive",
+      toneGuidance: "plain, steady, and not emotionally escalatory",
+      memoryFocus: input.events.slice(0, 2).map((event) => event.id),
+      replyStrategy: "avoid mirroring hostility, maintain boundaries, and answer only what is useful"
     };
   }
 
@@ -75,6 +110,8 @@ export async function planResponse(input: ResponsePlannerInput): Promise<Respons
     'Schema: {"priority":string,"stance":string,"toneGuidance":string,"memoryFocus":string[],"replyStrategy":string}',
     `Mode: ${input.mode}`,
     `State: ${JSON.stringify(input.state)}`,
+    `Perception: ${JSON.stringify(input.perception)}`,
+    `Appraisal: ${JSON.stringify(input.appraisal)}`,
     `Events: ${JSON.stringify(input.events)}`,
     `Conversation: ${JSON.stringify(input.messages)}`
   ].join("\n");

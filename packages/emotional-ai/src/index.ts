@@ -10,13 +10,18 @@ export type {
   EmotionalDebugTrace,
   EmotionalEvent,
   EmotionalInterpretation,
+  InteractionAppraisal,
+  InteractionType,
   FetchLike,
   Mode,
   ModelAdapter,
   ModelGenerateInput,
   ModelGenerateResult,
+  PerceivedEmotionTarget,
+  PerceivedUserEmotion,
   OpenAICompatibleAdapterOptions,
   ResponsePlan,
+  RelationshipSignal,
   StorageAdapter,
   UserEmotionalState
 } from "./types/index.js";

@@ -9,25 +9,153 @@ import type { ModelAdapter, ModelGenerateInput, ModelGenerateResult } from "../s
 
 class MockModel implements ModelAdapter {
   async generate(input: ModelGenerateInput): Promise<ModelGenerateResult> {
-    if (input.responseFormat === "json" && input.system?.includes("emotional state interpreter")) {
+    const latestContent = input.messages[input.messages.length - 1]?.content.toLowerCase() ?? "";
+
+    if (input.responseFormat === "json" && input.system?.includes("user emotion perception model")) {
+      if (latestContent.includes("overwhelmed") || latestContent.includes("exhausted")) {
+        return {
+          text: JSON.stringify({
+            primaryEmotion: "distress",
+            interactionType: "vulnerability",
+            target: "self",
+            intensity: 0.82,
+            confidence: 0.92,
+            signals: ["distress", "support_signal"],
+            rationale: "The user is disclosing distress and seeking support."
+          })
+        };
+      }
+
+      if (latestContent.includes("helpful") || latestContent.includes("appreciate") || latestContent.includes("thanks")) {
+        return {
+          text: JSON.stringify({
+            primaryEmotion: "gratitude",
+            interactionType: "appreciation",
+            target: "assistant",
+            intensity: 0.7,
+            confidence: 0.9,
+            signals: ["gratitude", "positive_feedback"],
+            rationale: "The user is expressing appreciation toward the assistant."
+          })
+        };
+      }
+
+      if (latestContent.includes("hate you") || latestContent.includes("idiot")) {
+        return {
+          text: JSON.stringify({
+            primaryEmotion: "hostility",
+            interactionType: "hostility",
+            target: "assistant",
+            intensity: 0.9,
+            confidence: 0.95,
+            signals: ["hostility", "assistant_directed"],
+            rationale: "The user is using hostile language directed at the assistant."
+          })
+        };
+      }
+
       return {
         text: JSON.stringify({
-          acuteDelta: {
-            valence: -0.3,
-            arousal: 0.4
-          },
-          relationshipDelta: {
-            trust: -0.1,
-            tension: 0.2
-          },
-          causeTags: ["frustration"],
-          confidence: 0.8,
-          rationale: "User expressed dissatisfaction."
+          primaryEmotion: "frustration",
+          interactionType: "complaint",
+          target: "assistant",
+          intensity: 0.78,
+          confidence: 0.9,
+          signals: ["frustration", "assistant_directed"],
+          rationale: "The user is expressing dissatisfaction toward the assistant."
+        })
+      };
+    }
+
+    if (input.responseFormat === "json" && input.system?.includes("interaction appraisal model")) {
+      if (latestContent.includes("overwhelmed") || latestContent.includes("exhausted")) {
+        return {
+          text: JSON.stringify({
+            assistantOrientation: "care",
+            relationshipSignal: "support",
+            attentionalDemand: 0.88,
+            responseIntent: "support",
+            confidence: 0.9,
+            rationale: "The assistant should become caring and attentive."
+          })
+        };
+      }
+
+      if (latestContent.includes("helpful") || latestContent.includes("appreciate") || latestContent.includes("thanks")) {
+        return {
+          text: JSON.stringify({
+            assistantOrientation: "warmth",
+            relationshipSignal: "reinforcement",
+            attentionalDemand: 0.35,
+            responseIntent: "answer",
+            confidence: 0.9,
+            rationale: "The interaction reinforces trust and warmth."
+          })
+        };
+      }
+
+      if (latestContent.includes("hate you") || latestContent.includes("idiot")) {
+        return {
+          text: JSON.stringify({
+            assistantOrientation: "caution",
+            relationshipSignal: "risk",
+            attentionalDemand: 0.92,
+            responseIntent: "boundary",
+            confidence: 0.94,
+            rationale: "The assistant should remain controlled and guarded."
+          })
+        };
+      }
+
+      return {
+        text: JSON.stringify({
+          assistantOrientation: "repair",
+          relationshipSignal: "strain",
+          attentionalDemand: 0.84,
+          responseIntent: "repair",
+          confidence: 0.9,
+          rationale: "The assistant should become repair-oriented."
         })
       };
     }
 
     if (input.responseFormat === "json") {
+      if (latestContent.includes("overwhelmed") || latestContent.includes("exhausted")) {
+        return {
+          text: JSON.stringify({
+            priority: "support the user while reducing cognitive load",
+            stance: "gentle and attentive",
+            toneGuidance: "warm and clear",
+            memoryFocus: [],
+            replyStrategy: "support first, then offer a direct next step"
+          })
+        };
+      }
+
+      if (latestContent.includes("helpful") || latestContent.includes("appreciate") || latestContent.includes("thanks")) {
+        return {
+          text: JSON.stringify({
+            priority: "be helpful and reinforce trust",
+            stance: "warm and appreciative",
+            toneGuidance: "clear and lightly relational",
+            memoryFocus: [],
+            replyStrategy: "acknowledge the positive interaction and continue helping directly"
+          })
+        };
+      }
+
+      if (latestContent.includes("hate you") || latestContent.includes("idiot")) {
+        return {
+          text: JSON.stringify({
+            priority: "stay controlled while preserving boundaries",
+            stance: "calm and firm",
+            toneGuidance: "plain and non-reactive",
+            memoryFocus: [],
+            replyStrategy: "maintain boundaries and answer only what is useful"
+          })
+        };
+      }
+
       return {
         text: JSON.stringify({
           priority: "repair friction while answering",
@@ -60,13 +188,14 @@ test("chat persists emotional state and returns assistant output", async () => {
 
   assert.equal(result.message.role, "assistant");
   assert.match(result.message.content, /direct answer/i);
-  assert.equal(result.state.causeTags[0], "frustration");
-  assert.equal(result.debug?.interpretation.confidence, 0.8);
+  assert.equal(result.debug?.perception.interactionType, "complaint");
+  assert.equal(result.debug?.appraisal.assistantOrientation, "repair");
+  assert.equal(result.debug?.interpretation.confidence, 0.9);
 
   const stored = await emotional.getState("user-1");
   assert.ok(stored);
-  assert.equal(stored?.acuteAffect.valence, -0.3);
-  assert.ok(Math.abs((stored?.relationship.tension ?? 0) - 0.08) < 1e-9);
+  assert.ok((stored?.acuteAffect.valence ?? 0) < 0);
+  assert.ok((stored?.relationship.tension ?? 0) > 0);
 });
 
 test("resetState clears persisted state", async () => {
@@ -163,4 +292,61 @@ test("claude adapter calls messages API and extracts text", async () => {
   assert.match(requestBody, /"model":"claude-test"/);
   assert.match(requestBody, /"system":"system prompt"/);
   assert.equal(result.text, "hello from claude");
+});
+
+test("vulnerable user message increases care rather than mirrored negativity", async () => {
+  const emotional = createEmotionalAI({
+    model: new MockModel(),
+    storage: createInMemoryStorage(),
+    now: () => new Date("2026-03-14T12:00:00.000Z")
+  });
+
+  const result = await emotional.chat({
+    userId: "user-3",
+    messages: [{ role: "user", content: "I'm overwhelmed and exhausted." }],
+    debug: true
+  });
+
+  assert.equal(result.debug?.perception.interactionType, "vulnerability");
+  assert.equal(result.debug?.appraisal.assistantOrientation, "care");
+  assert.ok((result.state.acuteAffect.valence ?? 0) >= 0);
+  assert.ok((result.state.relationship.tension ?? 0) <= 0.01);
+});
+
+test("appreciation reinforces trust and warmth", async () => {
+  const emotional = createEmotionalAI({
+    model: new MockModel(),
+    storage: createInMemoryStorage(),
+    now: () => new Date("2026-03-14T12:00:00.000Z")
+  });
+
+  const result = await emotional.chat({
+    userId: "user-4",
+    messages: [{ role: "user", content: "Thanks, that was really helpful and I appreciate it." }],
+    debug: true
+  });
+
+  assert.equal(result.debug?.perception.interactionType, "appreciation");
+  assert.equal(result.debug?.appraisal.assistantOrientation, "warmth");
+  assert.ok((result.state.relationship.trust ?? 0) > 0.5);
+  assert.ok((result.state.acuteAffect.valence ?? 0) > 0);
+});
+
+test("hostility raises caution and tension without requiring mirrored anger labels", async () => {
+  const emotional = createEmotionalAI({
+    model: new MockModel(),
+    storage: createInMemoryStorage(),
+    now: () => new Date("2026-03-14T12:00:00.000Z")
+  });
+
+  const result = await emotional.chat({
+    userId: "user-5",
+    messages: [{ role: "user", content: "You are an idiot. I hate you." }],
+    debug: true
+  });
+
+  assert.equal(result.debug?.perception.interactionType, "hostility");
+  assert.equal(result.debug?.appraisal.assistantOrientation, "caution");
+  assert.ok((result.state.relationship.tension ?? 0) > 0.1);
+  assert.ok((result.state.relationship.trust ?? 1) < 0.5);
 });

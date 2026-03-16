@@ -63,6 +63,46 @@ export type EmotionalInterpretation = {
   rationale?: string;
 };
 
+export type PerceivedEmotionTarget = "assistant" | "self" | "external" | "unclear";
+
+export type InteractionType =
+  | "complaint"
+  | "appreciation"
+  | "vulnerability"
+  | "request"
+  | "boundary_test"
+  | "hostility"
+  | "neutral";
+
+export type AssistantOrientation =
+  | "care"
+  | "repair"
+  | "caution"
+  | "warmth"
+  | "firmness"
+  | "neutral";
+
+export type RelationshipSignal = "strain" | "support" | "reinforcement" | "risk" | "neutral";
+
+export type PerceivedUserEmotion = {
+  primaryEmotion: string;
+  interactionType: InteractionType;
+  target: PerceivedEmotionTarget;
+  intensity: number;
+  confidence: number;
+  signals: string[];
+  rationale?: string;
+};
+
+export type InteractionAppraisal = {
+  assistantOrientation: AssistantOrientation;
+  relationshipSignal: RelationshipSignal;
+  attentionalDemand: number;
+  responseIntent: "support" | "repair" | "answer" | "boundary" | "steady_presence";
+  confidence: number;
+  rationale?: string;
+};
+
 export type ResponsePlan = {
   priority: string;
   stance: string;
@@ -113,6 +153,8 @@ export type StorageAdapter = {
 export type EmotionalDebugTrace = {
   previousState: UserEmotionalState;
   decayedState: UserEmotionalState;
+  perception: PerceivedUserEmotion;
+  appraisal: InteractionAppraisal;
   interpretation: EmotionalInterpretation;
   nextState: UserEmotionalState;
   events: EmotionalEvent[];
